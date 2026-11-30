@@ -8,12 +8,12 @@ struct MixerView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("Settings are remembered per app and reapplied automatically. Above 100% boosts the signal.")
+                Text(T("Settings are remembered per app and reapplied automatically. Above 100% boosts the signal."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Spacer()
                 if !model.appSettings.isEmpty {
-                    Button("Reset All to 100%") { model.resetAllApps() }
+                    Button(T("Reset All to 100%")) { model.resetAllApps() }
                         .controlSize(.small)
                 }
             }
@@ -22,9 +22,9 @@ struct MixerView: View {
                     Image(systemName: "speaker.wave.2")
                         .font(.largeTitle)
                         .foregroundStyle(.tertiary)
-                    Text("No apps are playing audio")
+                    Text(T("No apps are playing audio"))
                         .foregroundStyle(.secondary)
-                    Text("Apps show up here once they play sound")
+                    Text(T("Apps show up here once they play sound"))
                         .font(.caption)
                         .foregroundStyle(.tertiary)
                 }
@@ -55,8 +55,8 @@ struct AppVolumeRow: View {
     private var remembered: Bool { model.appSettings[app.id] != nil }
 
     private var subtitle: String {
-        let state = app.isPlaying ? "Playing" : (app.isRunning ? "Running" : "Not running")
-        return remembered ? "\(state) · Remembered" : state
+        let state = T(app.isPlaying ? "Playing" : (app.isRunning ? "Running" : "Not running"))
+        return remembered ? "\(state) · \(T("Remembered"))" : state
     }
 
     private var speakerIcon: String {
@@ -75,7 +75,7 @@ struct AppVolumeRow: View {
                 .opacity(app.isRunning ? 1 : 0.45)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(app.name).lineLimit(1)
+                Text(T(app.name)).lineLimit(1)
                 HStack(spacing: 4) {
                     if app.isPlaying {
                         Circle().frame(width: 6, height: 6).foregroundStyle(.green)
@@ -91,12 +91,12 @@ struct AppVolumeRow: View {
                     .foregroundStyle(muted ? Color.red : Color.primary)
             }
             .buttonStyle(.borderless)
-            .help(muted ? "Unmute" : "Mute")
+            .help(T(muted ? "Unmute" : "Mute"))
 
             Slider(value: Binding(get: { volume }, set: { model.setAppVolume($0, for: app) }), in: 0...1.5)
                 .opacity(muted ? 0.4 : 1)
 
-            Text(muted ? "Muted" : "\(Int((volume * 100).rounded()))%")
+            Text(muted ? T("Muted") : "\(Int((volume * 100).rounded()))%")
                 .font(.system(size: 12, design: .monospaced))
                 .foregroundStyle(volume > 1 && !muted ? Color.orange : Color.primary)
                 .frame(width: 44, alignment: .trailing)
@@ -107,7 +107,7 @@ struct AppVolumeRow: View {
             .buttonStyle(.borderless)
             .disabled(!remembered)
             .opacity(remembered ? 1 : 0.25)
-            .help("Reset to 100% and forget this app's setting")
+            .help(T("Reset to 100% and forget this app's setting"))
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 7)

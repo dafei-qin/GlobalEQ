@@ -1,0 +1,1 @@
+"NSAudioCaptureUsageDescription" = "GlobalEQ captures system audio so it can equalize it and adjust the volume of each app. Audio is processed in real time on your Mac and is never recorded or uploaded.";

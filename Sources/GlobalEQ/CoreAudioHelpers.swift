@@ -42,7 +42,7 @@ enum CAHelper {
         let status = withUnsafeMutablePointer(to: &value) {
             AudioObjectGetPropertyData(object, &addr, 0, nil, &size, $0)
         }
-        guard status == noErr else { throw CoreAudioError(message: "Failed to read audio property", status: status) }
+        guard status == noErr else { throw CoreAudioError(message: L10n.translate("Failed to read audio property"), status: status) }
         return value
     }
 

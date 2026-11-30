@@ -51,32 +51,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: Menus
 
+    /// Called when the UI language changes: menus are rebuilt with the new strings.
+    func languageDidChange() {
+        setupMainMenu()
+    }
+
     private func setupMainMenu() {
         let main = NSMenu()
         let appItem = NSMenuItem()
         main.addItem(appItem)
         let appMenu = NSMenu()
-        appMenu.addItem(withTitle: "About GlobalEQ", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        appMenu.addItem(withTitle: T("About GlobalEQ"), action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
         appMenu.addItem(.separator())
-        appMenu.addItem(withTitle: "Hide GlobalEQ", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        appMenu.addItem(withTitle: T("Hide GlobalEQ"), action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
         appMenu.addItem(.separator())
-        appMenu.addItem(withTitle: "Quit GlobalEQ", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(withTitle: T("Quit GlobalEQ"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appItem.submenu = appMenu
 
         let editItem = NSMenuItem()
         main.addItem(editItem)
-        let edit = NSMenu(title: "Edit")
-        edit.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
-        edit.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
-        edit.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
-        edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        let edit = NSMenu(title: T("Edit"))
+        edit.addItem(withTitle: T("Cut"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: T("Copy"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: T("Paste"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: T("Select All"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
         editItem.submenu = edit
 
         let winItem = NSMenuItem()
         main.addItem(winItem)
-        let win = NSMenu(title: "Window")
-        win.addItem(withTitle: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
-        win.addItem(withTitle: "Minimize", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+        let win = NSMenu(title: T("Window"))
+        win.addItem(withTitle: T("Close"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        win.addItem(withTitle: T("Minimize"), action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
         winItem.submenu = win
         NSApp.mainMenu = main
     }
@@ -98,27 +103,44 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
-        menu.addItem(withTitle: "Open Equalizer", action: #selector(showEQ), keyEquivalent: "").target = self
-        menu.addItem(withTitle: "App Volume…", action: #selector(showMixer), keyEquivalent: "").target = self
-        let toggle = menu.addItem(withTitle: "Enable Equalizer", action: #selector(toggleEQ), keyEquivalent: "")
+        menu.addItem(withTitle: T("Open Equalizer"), action: #selector(showEQ), keyEquivalent: "").target = self
+        menu.addItem(withTitle: T("App Volume…"), action: #selector(showMixer), keyEquivalent: "").target = self
+        let toggle = menu.addItem(withTitle: T("Enable Equalizer"), action: #selector(toggleEQ), keyEquivalent: "")
         toggle.target = self
         toggle.state = model.enabled ? .on : .off
         menu.addItem(.separator())
 
-        let presetItem = menu.addItem(withTitle: "Preset: \(model.presetName)", action: nil, keyEquivalent: "")
+        let presetItem = menu.addItem(withTitle: T("Preset: %@", model.presetDisplayName), action: nil, keyEquivalent: "")
         let sub = NSMenu()
         for p in BuiltInPresets.all + model.customPresets {
-            let i = sub.addItem(withTitle: p.name, action: #selector(applyPreset(_:)), keyEquivalent: "")
+            let isCustom = model.customPresets.contains(p)
+            let i = sub.addItem(withTitle: isCustom ? p.name : T(p.name), action: #selector(applyPreset(_:)), keyEquivalent: "")
             i.target = self
             i.representedObject = p.name
             i.state = p.name == model.presetName ? .on : .off
         }
         presetItem.submenu = sub
+
+        let langItem = menu.addItem(withTitle: T("Language"), action: nil, keyEquivalent: "")
+        let langMenu = NSMenu()
+        for lang in AppLanguage.allCases {
+            let i = langMenu.addItem(withTitle: lang.displayName, action: #selector(setLanguage(_:)), keyEquivalent: "")
+            i.target = self
+            i.representedObject = lang.rawValue
+            i.state = L10n.language == lang ? .on : .off
+        }
+        langItem.submenu = langMenu
         menu.addItem(.separator())
-        menu.addItem(withTitle: "Quit GlobalEQ", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        menu.addItem(withTitle: T("Quit GlobalEQ"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
     }
 
     @objc private func toggleEQ() { model.enabled.toggle() }
+
+    @objc private func setLanguage(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let lang = AppLanguage(rawValue: raw) else { return }
+        L10n.language = lang
+        languageDidChange()
+    }
 
     @objc private func applyPreset(_ sender: NSMenuItem) {
         guard let name = sender.representedObject as? String,

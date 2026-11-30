@@ -13,6 +13,11 @@ enum EngineStatus: Equatable {
 final class EQModel: ObservableObject {
     static let customName = "Custom"
 
+    /// Built-in and "Custom" names are stored in English and translated for display.
+    var presetDisplayName: String {
+        customPresets.contains(where: { $0.name == presetName }) ? presetName : T(presetName)
+    }
+
     @Published var gains: [Double] {
         didSet { parametersChanged() }
     }
@@ -315,7 +320,7 @@ final class EQModel: ObservableObject {
         do {
             if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
         } catch {
-            status = .error("Failed to update Launch at Login: \(error.localizedDescription)")
+            status = .error(T("Failed to update Launch at Login: %@", error.localizedDescription))
         }
         launchAtLogin = SMAppService.mainApp.status == .enabled
     }

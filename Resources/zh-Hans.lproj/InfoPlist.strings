@@ -1,0 +1,1 @@
+"NSAudioCaptureUsageDescription" = "GlobalEQ 需要获取系统音频，才能对所有应用的声音做均衡处理并分别调节音量。音频只在本机实时处理，不会被录制或上传。";

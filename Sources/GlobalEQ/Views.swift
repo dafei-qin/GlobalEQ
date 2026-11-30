@@ -6,13 +6,14 @@ struct ContentView: View {
     @State private var savingPreset = false
     @State private var newPresetName = ""
     @AppStorage("selectedTab") private var tab = 0
+    @AppStorage(L10n.defaultsKey) private var language = AppLanguage.system.rawValue
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             header
             Picker("", selection: $tab) {
-                Text("Equalizer").tag(0)
-                Text("App Volume").tag(1)
+                Text(T("Equalizer")).tag(0)
+                Text(T("App Volume")).tag(1)
             }
             .pickerStyle(.segmented)
             .labelsHidden()
@@ -26,6 +27,9 @@ struct ContentView: View {
         }
         .padding(16)
         .frame(width: 620)
+        // Rebuild the whole view tree when the language changes so every string is re-translated.
+        .id(language)
+        .onChange(of: language) { AppDelegate.shared?.languageDidChange() }
     }
 
     private var eqSection: some View {
@@ -53,9 +57,9 @@ struct ContentView: View {
                 statusText
             }
             Spacer()
-            Toggle("Equalizer", isOn: $model.enabled)
+            Toggle(T("Equalizer"), isOn: $model.enabled)
                 .toggleStyle(.switch)
-                .help("Turn the system-wide equalizer on or off (app volumes are unaffected)")
+                .help(T("Turn the system-wide equalizer on or off (app volumes are unaffected)"))
         }
     }
 
@@ -79,8 +83,8 @@ struct ContentView: View {
 
     private var statusLabel: String {
         switch model.status {
-        case .off: return "Idle (system audio passes through untouched)"
-        case .running(let name): return "Processing → \(name)" + (model.enabled ? "" : " (EQ off, app volumes only)")
+        case .off: return T("Idle (system audio passes through untouched)")
+        case .running(let name): return T("Processing → %@", name) + (model.enabled ? "" : T(" (EQ off, app volumes only)"))
         case .error(let msg): return msg
         }
     }
@@ -89,45 +93,45 @@ struct ContentView: View {
 
     private var presetBar: some View {
         HStack(spacing: 8) {
-            Text("Preset").foregroundStyle(.secondary)
+            Text(T("Preset")).foregroundStyle(.secondary)
             Menu {
-                Section("Built-in") {
+                Section(T("Built-in")) {
                     ForEach(BuiltInPresets.all) { p in
-                        Button(p.name) { model.apply(p) }
+                        Button(T(p.name)) { model.apply(p) }
                     }
                 }
                 if !model.customPresets.isEmpty {
-                    Section("My Presets") {
+                    Section(T("My Presets")) {
                         ForEach(model.customPresets) { p in
                             Button(p.name) { model.apply(p) }
                         }
                     }
-                    Menu("Delete My Preset") {
+                    Menu(T("Delete My Preset")) {
                         ForEach(model.customPresets) { p in
                             Button(p.name, role: .destructive) { model.deleteCustomPreset(p) }
                         }
                     }
                 }
             } label: {
-                Text(model.presetName)
+                Text(model.presetDisplayName)
             }
             .frame(width: 170)
 
             if savingPreset {
-                TextField("Preset name", text: $newPresetName)
+                TextField(T("Preset name"), text: $newPresetName)
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 140)
                     .onSubmit(commitSave)
-                Button("Save", action: commitSave)
-                Button("Cancel") { savingPreset = false }
+                Button(T("Save"), action: commitSave)
+                Button(T("Cancel")) { savingPreset = false }
             } else {
-                Button("Save as Preset…") {
+                Button(T("Save as Preset…")) {
                     newPresetName = ""
                     savingPreset = true
                 }
             }
             Spacer()
-            Button("Reset") { model.resetFlat() }
+            Button(T("Reset")) { model.resetFlat() }
         }
         .controlSize(.small)
     }
@@ -141,7 +145,7 @@ struct ContentView: View {
 
     private var bands: some View {
         HStack(alignment: .top, spacing: 0) {
-            BandColumn(label: "Preamp", value: $model.preamp, accent: .orange)
+            BandColumn(label: T("Preamp"), value: $model.preamp, accent: .orange)
             Divider().padding(.horizontal, 4)
             ForEach(0..<EQProcessor.bandCount, id: \.self) { i in
                 BandColumn(label: Self.freqLabel(EQProcessor.frequencies[i]),
@@ -159,30 +163,39 @@ struct ContentView: View {
 
     private var outputRow: some View {
         HStack {
-            Text("Output").foregroundStyle(.secondary)
+            Text(T("Output")).foregroundStyle(.secondary)
             Picker("", selection: $model.outputUID) {
-                Text("System Default Output").tag("")
+                Text(T("System Default Output")).tag("")
                 Divider()
                 ForEach(model.devices) { d in
                     Text(d.name).tag(d.uid)
                 }
             }
             .labelsHidden()
-            .frame(maxWidth: 300)
+            .frame(maxWidth: 260)
             Spacer()
+            Image(systemName: "globe").foregroundStyle(.secondary)
+            Picker("", selection: $language) {
+                ForEach(AppLanguage.allCases) { lang in
+                    Text(lang.displayName).tag(lang.rawValue)
+                }
+            }
+            .labelsHidden()
+            .frame(width: 140)
+            .help(T("Language"))
         }
         .controlSize(.small)
     }
 
     private var footer: some View {
         HStack(spacing: 12) {
-            Toggle("Launch at Login", isOn: Binding(get: { model.launchAtLogin }, set: { model.setLaunchAtLogin($0) }))
+            Toggle(T("Launch at Login"), isOn: Binding(get: { model.launchAtLogin }, set: { model.setLaunchAtLogin($0) }))
                 .toggleStyle(.checkbox)
-            Button("Audio Capture Permission…") { model.openAudioCapturePrivacy() }
-                .help("If there is no sound, allow GlobalEQ in Privacy & Security › Screen & System Audio Recording")
+            Button(T("Audio Capture Permission…")) { model.openAudioCapturePrivacy() }
+                .help(T("If there is no sound, allow GlobalEQ in Privacy & Security › Screen & System Audio Recording"))
             Spacer()
-            Text("Double-click a slider to reset it").font(.caption2).foregroundStyle(.tertiary)
-            Button("Quit") { NSApp.terminate(nil) }
+            Text(T("Double-click a slider to reset it")).font(.caption2).foregroundStyle(.tertiary)
+            Button(T("Quit")) { NSApp.terminate(nil) }
         }
         .controlSize(.small)
     }

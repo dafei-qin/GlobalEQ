@@ -10,6 +10,10 @@
 </p>
 
 <p align="center">
+  <b>English</b> | <a href="README.zh-CN.md">简体中文</a>
+</p>
+
+<p align="center">
   <img alt="macOS 14.2+" src="https://img.shields.io/badge/macOS-14.2%2B-blue">
   <img alt="Swift 5.10" src="https://img.shields.io/badge/Swift-5.10-orange">
   <img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-green">
@@ -41,6 +45,7 @@
 
 - Pure Swift / SwiftUI + AppKit, a single small binary.
 - Menu bar icon for quick access, optional Launch at Login.
+- English and Simplified Chinese UI. Follows the macOS language automatically, or switch manually at any time.
 - Real-time audio thread is lock-free and allocation-free.
 - All processing happens locally in real time. Nothing is recorded or uploaded.
 
@@ -50,7 +55,17 @@
 - Apple Silicon or Intel.
 - Xcode 15.2+ or the Swift 5.10 command line toolchain to build from source.
 
-## Build and Install
+## Download
+
+Grab `GlobalEQ-<version>.zip` from the [Releases](https://github.com/dafei-qin/GlobalEQ/releases) page, unzip it and move `GlobalEQ.app` to `/Applications`.
+
+The app is ad-hoc signed (not notarized), so on first launch macOS may say it cannot verify the developer. Right-click the app and choose **Open**, or run:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/GlobalEQ.app
+```
+
+## Build from Source
 
 ```bash
 git clone https://github.com/dafei-qin/GlobalEQ.git
@@ -60,7 +75,7 @@ cp -R dist/GlobalEQ.app /Applications/
 open /Applications/GlobalEQ.app
 ```
 
-`build.sh` compiles a release build with SwiftPM, assembles `dist/GlobalEQ.app` and signs it ad-hoc.
+`build.sh` compiles a release build with SwiftPM, assembles `dist/GlobalEQ.app` and signs it ad-hoc. Use `UNIVERSAL=1 ./build.sh` to build a universal (Apple Silicon + Intel) binary.
 
 For development you can also run it directly:
 
@@ -72,13 +87,14 @@ swift run -c release
 
 1. macOS will ask for permission to capture system audio. Click **Allow**. GlobalEQ needs this to process the sound of other apps.
 2. If you dismissed the prompt, go to **System Settings → Privacy & Security → Screen & System Audio Recording → System Audio Recording Only**, enable GlobalEQ, then restart the app. The **Audio Capture Permission…** button in the app opens this page.
-3. Because the build is ad-hoc signed, Gatekeeper may block a copy downloaded from elsewhere. Right-click the app and choose **Open**, or run `xattr -dr com.apple.quarantine /Applications/GlobalEQ.app`.
+3. Each new ad-hoc signed build counts as a different app to macOS, so you may need to grant the permission again after updating.
 
 ## Usage
 
 - **Equalizer tab**: drag the band sliders or pick a preset. Double-click a slider to reset it to 0 dB. Use **Save as Preset…** to store your own curve.
 - **App Volume tab**: start playing audio in any app and it appears in the list. Adjust its slider, click the speaker icon to mute, or click ↺ to forget its saved setting.
 - **Output**: choose *System Default Output* to follow macOS, or select a specific device.
+- **Language**: use the 🌐 picker at the bottom of the window (or *Language* in the menu bar menu) to pick *Auto (System)*, *English* or *简体中文*. The change applies instantly.
 - **Menu bar**: the slider icon in the menu bar toggles the EQ, switches presets and reopens the window. Closing the window keeps GlobalEQ running in the menu bar; use **Quit** to stop it.
 
 ## How It Works
@@ -111,8 +127,9 @@ Sources/GlobalEQ/
 ├── EQProcessor.swift       Real-time DSP (biquads, mixing, limiter)
 ├── AppVolume.swift         Audio process discovery and app grouping
 ├── CoreAudioHelpers.swift  Core Audio property helpers and listeners
+├── L10n.swift              English / Simplified Chinese strings and language switching
 └── Presets.swift           Built-in presets
-Resources/                  Info.plist and app icon
+Resources/                  Info.plist, localized InfoPlist.strings and app icon
 scripts/                    Icon generation scripts
 build.sh                    Build and bundle script
 ```
@@ -125,6 +142,10 @@ swift scripts/draw_minimal_icon.swift light Resources/icon_source.png   # or: da
 ```
 
 `make_icon.sh` crops `Resources/icon_source.png` into the macOS icon shape and produces `AppIcon.png` and `AppIcon.icns`. Alternative artwork lives in `Resources/icon_variants/`.
+
+### Adding a language
+
+UI strings live in `Sources/GlobalEQ/L10n.swift`. English text is used as the key, so a missing translation falls back to English. To add a language, add a case to `AppLanguage`, a dictionary of translations, and a matching `Resources/<lang>.lproj/InfoPlist.strings` for the system permission prompt.
 
 ## Settings
 

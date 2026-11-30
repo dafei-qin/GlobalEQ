@@ -49,7 +49,7 @@ final class SystemAudioEngine {
         desc.muteBehavior = .mutedWhenTapped
         var tap = CAHelper.unknown
         let status = AudioHardwareCreateProcessTap(desc, &tap)
-        guard status == noErr else { throw CoreAudioError(message: "Failed to create system audio tap", status: status) }
+        guard status == noErr else { throw CoreAudioError(message: T("Failed to create system audio tap"), status: status) }
         tapIDs.append(tap)
         return (tap, desc.uuid.uuidString)
     }
@@ -64,7 +64,7 @@ final class SystemAudioEngine {
             let def = CAHelper.defaultOutputDevice()
             device = devices.first { $0.id == def }
         }
-        guard let out = device else { throw CoreAudioError(message: "No available output device") }
+        guard let out = device else { throw CoreAudioError(message: T("No available output device")) }
 
         var selfObject = CAHelper.processObject(for: getpid())
         if selfObject == CAHelper.unknown {
@@ -72,7 +72,7 @@ final class SystemAudioEngine {
             selfObject = CAHelper.processObject(for: getpid())
         }
         guard selfObject != CAHelper.unknown else {
-            throw CoreAudioError(message: "Unable to locate this process in Core Audio")
+            throw CoreAudioError(message: T("Unable to locate this process in Core Audio"))
         }
 
         // 1. Global tap: exclude ourselves (prevents feedback) and every individually controlled app
@@ -109,7 +109,7 @@ final class SystemAudioEngine {
         ]
         var agg = CAHelper.unknown
         var status = AudioHardwareCreateAggregateDevice(aggDesc as CFDictionary, &agg)
-        guard status == noErr else { throw CoreAudioError(message: "Failed to create aggregate device", status: status) }
+        guard status == noErr else { throw CoreAudioError(message: T("Failed to create aggregate device"), status: status) }
         aggregateID = agg
 
         // 4. Map streams → slots following the actual tap order in the aggregate device
@@ -147,7 +147,7 @@ final class SystemAudioEngine {
         status = AudioDeviceCreateIOProcIDWithBlock(&procID, agg, nil) { _, inData, _, outData, _ in
             dsp.process(input: inData, output: outData)
         }
-        guard status == noErr, let procID else { throw CoreAudioError(message: "Failed to create audio callback", status: status) }
+        guard status == noErr, let procID else { throw CoreAudioError(message: T("Failed to create audio callback"), status: status) }
         ioProcID = procID
 
         // 6. Disable the output device's own mic streams (keeps Bluetooth headsets out of low-quality call mode)
@@ -155,7 +155,7 @@ final class SystemAudioEngine {
         if deviceInputs > 0 { disableInputStreams(count: deviceInputs, keep: streams.count, procID: procID) }
 
         status = AudioDeviceStart(agg, procID)
-        guard status == noErr else { throw CoreAudioError(message: "Failed to start audio device", status: status) }
+        guard status == noErr else { throw CoreAudioError(message: T("Failed to start audio device"), status: status) }
 
         rateListener = PropertyListener(object: agg, selector: kAudioDevicePropertyNominalSampleRate) { [weak self] in
             self?.onConfigurationChange?()
