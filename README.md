@@ -115,46 +115,6 @@ swift run -c release
 4. **Real-time safety.** The audio callback never allocates or blocks; parameter updates are handed over with `os_unfair_lock_trylock`.
 5. **Device changes.** GlobalEQ listens for default output and device list changes, and rebuilds the chain automatically (e.g. when you connect headphones). The output device's own input streams are disabled so Bluetooth headsets stay in high-quality A2DP mode instead of switching to hands-free mode.
 
-## Project Structure
-
-```
-Sources/GlobalEQ/
-├── GlobalEQApp.swift       App entry, window, main menu and menu bar item
-├── Views.swift             Main window UI, EQ sliders and response curve
-├── MixerView.swift         Per-app volume UI
-├── EQModel.swift           State, persistence, presets and engine orchestration
-├── AudioEngine.swift       Process taps, aggregate device and IOProc
-├── EQProcessor.swift       Real-time DSP (biquads, mixing, limiter)
-├── AppVolume.swift         Audio process discovery and app grouping
-├── CoreAudioHelpers.swift  Core Audio property helpers and listeners
-├── L10n.swift              English / Simplified Chinese strings and language switching
-└── Presets.swift           Built-in presets
-Resources/                  Info.plist, localized InfoPlist.strings and app icon
-scripts/                    Icon generation scripts
-build.sh                    Build and bundle script
-```
-
-### Regenerating the icon
-
-```bash
-swift scripts/draw_minimal_icon.swift light Resources/icon_source.png   # or: dark
-./scripts/make_icon.sh
-```
-
-`make_icon.sh` crops `Resources/icon_source.png` into the macOS icon shape and produces `AppIcon.png` and `AppIcon.icns`. Alternative artwork lives in `Resources/icon_variants/`.
-
-### Adding a language
-
-UI strings live in `Sources/GlobalEQ/L10n.swift`. English text is used as the key, so a missing translation falls back to English. To add a language, add a case to `AppLanguage`, a dictionary of translations, and a matching `Resources/<lang>.lproj/InfoPlist.strings` for the system permission prompt.
-
-## Settings
-
-Preferences are stored in `UserDefaults` under the `com.globaleq.app` domain. To reset everything:
-
-```bash
-defaults delete com.globaleq.app
-```
-
 ## Limitations
 
 - Requires macOS 14.2+; there is no fallback for older systems.

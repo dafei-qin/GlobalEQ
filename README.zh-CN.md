@@ -115,46 +115,6 @@ swift run -c release
 4. 实时安全：音频回调里不分配内存、不阻塞，参数通过 `os_unfair_lock_trylock` 交接。
 5. 设备切换：GlobalEQ 监听默认输出和设备列表的变化，插拔耳机等情况下会自动重建链路。同时会关闭输出设备自带的输入流，避免蓝牙耳机切到低音质的通话模式，保持高音质的 A2DP 模式。
 
-## 项目结构
-
-```
-Sources/GlobalEQ/
-├── GlobalEQApp.swift       App 入口、窗口、主菜单和菜单栏图标
-├── Views.swift             主窗口界面、EQ 推子和频响曲线
-├── MixerView.swift         分应用音量界面
-├── EQModel.swift           状态、持久化、预设和音频引擎调度
-├── AudioEngine.swift       Process Tap、聚合设备和 IOProc
-├── EQProcessor.swift       实时 DSP（biquad、混音、限幅）
-├── AppVolume.swift         发声进程识别和应用归并
-├── CoreAudioHelpers.swift  Core Audio 属性读取和监听
-├── L10n.swift              英文 / 简体中文文案和语言切换
-└── Presets.swift           内置预设
-Resources/                  Info.plist、本地化 InfoPlist.strings 和 App 图标
-scripts/                    图标生成脚本
-build.sh                    构建打包脚本
-```
-
-### 重新生成图标
-
-```bash
-swift scripts/draw_minimal_icon.swift light Resources/icon_source.png   # 或 dark
-./scripts/make_icon.sh
-```
-
-`make_icon.sh` 会把 `Resources/icon_source.png` 裁成 macOS 图标外形，生成 `AppIcon.png` 和 `AppIcon.icns`。其他风格的图标原图放在 `Resources/icon_variants/`。
-
-### 添加新语言
-
-界面文案在 `Sources/GlobalEQ/L10n.swift` 里，以英文原文为键，缺少翻译时自动回退到英文。添加新语言需要三步：在 `AppLanguage` 里加一个选项，加一份翻译字典，再加一个对应的 `Resources/<语言>.lproj/InfoPlist.strings`，用于系统权限弹窗的说明文字。
-
-## 设置存储
-
-偏好设置保存在 `UserDefaults` 的 `com.globaleq.app` 域下。要清空所有设置：
-
-```bash
-defaults delete com.globaleq.app
-```
-
 ## 已知限制
 
 - 需要 macOS 14.2+，不支持更早的系统。
